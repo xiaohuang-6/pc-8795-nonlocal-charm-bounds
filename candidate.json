@@ -1,0 +1,118 @@
+{
+  "problem": "PC-008795",
+  "problem_number": 8795,
+  "title": "Certified inverse-problem bounds, analytic continuation obstructions, and 32,768-row benchmark audit for nonlocal charm amplitudes in B->K l+l- (partial result)",
+  "claim_type": "partial_result",
+  "which_open_part": "Establishes (1) Theorem 1: exact Hankel-Gram representation and two-sided non-asymptotic eigenvalue theorem with exact Bernstein-ellipse base rho = (sqrt(1+b)+sqrt(1+a))/(sqrt(1+b)-sqrt(1+a)) in [9.499135295568, 9.499135295569], certified 120-digit FLINT arb Sylvester-inertia LDL^T enclosures of every eigenvalue for m in {2,4,8,12,16,20} (cond up to 3.63e36), effective-mode saturation d_eff(1e-11) = 6.897->9.028, and certified IEEE-754 negative Rayleigh witnesses for the N=2048 numerical Gram matrix at m in {12,16,20}; (2) Theorem 2: exact complex expint(1,.) kernel projections, exact Woodbury identity, exact nonlinear minimax optimality of HLT/Tikhonov on signed-L2 spectral classes (relative error > 42.9% at E=1.0, eta=0.05, m=20 even at lambda=1e-40), ||rho||_L2 calibration placing lambda_star inside [5.02e-11, 6.24e-10], and positivity-constrained Chebyshev-Lobatto probability-measure indistinguishability pairs with exact binomial tail bound and Gaussian Le Cam failure probabilities up to 49.9999%; (3) Theorem 3: exact Breit-Wigner Cauchy semigroup law, exact Taylor convergence radius sqrt((E-w0)^2+gamma^2), exact finite-interval antiderivative (including double poles), quantitative arXiv:2508.03655v2 audit covering charmonium scales (J/psi peak ratio > 2150 at eps=0.1 GeV), above-psi(2S) eps(m) < Delta(m) window boundaries (m > 5.0192 GeV for B->K, m > 5.2098 GeV for B_s->eta_ss', noting the lower branch is obstructed by J/psi), Eq. (141) discrete a/sinh on-pole distortion (+6.35% at eps=1.5 GeV, +29.23% at eps=3.0 GeV), three-times-subtracted leakage (-7.19% at E=m=4.5, -31.60% at E=3.5), two-pion finite-volume m_env (quoted as m_eff in arXiv:2609.02239v1) benchmark values (arXiv:2606.14349v2), and minor verified typos in arXiv:2508.03655v2; and (4) Theorem 4: full SHA-256 and float64 replay audit of 32,768 synthetic benchmark rows (data/results_0..3.json.gz), 120-digit arb replays of 8 extremal rows separating Gauss-Jordan roundoff, combined midpoint quadrature error (incl. O(h^{3/2}) cusp error), and dominant O(1-39) bias (75.85%-83.34% > 3 sigma, max 57,217.9 sigma), plus a 9-item physical-gap checklist. Does NOT perform physical-mass lattice QCD simulations, compute renormalized B->K four-point correlators, or determine C_9^eff(q^2).",
+  "main_results": {
+    "theorem1_gram_conditioning": {
+      "a": "[0.283654026499, 0.283654026500]",
+      "b": "[0.958869780572, 0.958869780573]",
+      "rho": "[9.499135295568, 9.499135295569]",
+      "two_ln_rho": "[4.502401545889, 4.502401545890]",
+      "cond_m8": "[1.9030957e+13, 1.9030958e+13]",
+      "cond_m12": "[1.0545562e+21, 1.0545563e+21]",
+      "cond_m16": "[6.1060766e+28, 6.1060767e+28]",
+      "cond_m20": "[3.6302320e+36, 3.6302321e+36]",
+      "deff_1e-11_m8": "[6.89720, 6.89721]",
+      "deff_1e-11_m20": "[9.02840, 9.02841]",
+      "q2048_rayleigh_m12": "[-6.67053e-18, -6.67052e-18]",
+      "q2048_rayleigh_m16": "[-1.25525e-16, -1.25524e-16]",
+      "q2048_rayleigh_m20": "[-1.45201e-16, -1.45200e-16]"
+    },
+    "theorem2_minimax_and_indistinguishability": {
+      "E1_eta0.05_m20_lam1e-11_rel_Re": "[0.69507, 0.69508]",
+      "E1_eta0.05_m20_lam1e-11_rel_Im": "[0.68820, 0.68821]",
+      "E1_eta0.05_m20_lam1e-40_rel_Re": "[0.45698, 0.45699]",
+      "E1_eta0.05_m20_lam1e-40_rel_Im": "[0.42984, 0.42985]",
+      "rho_L2_gam0.01": "[3.991603, 3.991604]",
+      "rho_L2_gam0.05": "[1.790699, 1.790700]",
+      "lam_star_m8_gam0.01": "[5.0210e-11, 5.0211e-11]",
+      "lam_star_m20_gam0.05": "[6.2371e-10, 6.2372e-10]",
+      "cl_D0.10_p6_dC_l2": "[9.39390e-09, 9.39391e-09]",
+      "cl_D0.10_p6_lecam_fail_prob": "[0.499812, 0.499813]",
+      "cl_D0.10_p6_dIm_eta0.02": "[12.9215, 12.9216]",
+      "cl_D0.05_p8_dC_l2": "[3.17153e-14, 3.17154e-14]",
+      "cl_D0.05_p8_dIm_eta0.01": "[16.6202, 16.6203]"
+    },
+    "theorem3_analytic_and_2508_audit": {
+      "a_inv_GeV": "[2.482724, 2.482725]",
+      "L_fm": "[5.08671, 5.08673]",
+      "m_thr_BK_GeV": "[5.0191, 5.0193]",
+      "m_thr_Bsetass_GeV": "[5.2097, 5.2099]",
+      "jpsi_peak_ratio_0.1GeV": "[2150.5, 2150.6]",
+      "psi2s_peak_ratio_0.1GeV": "[680.2, 680.3]",
+      "sinh_ratio_eps0.8": "[1.017516, 1.017517]",
+      "sinh_ratio_eps1.5": "[1.063532, 1.063533]",
+      "sinh_ratio_eps3.0": "[1.292308, 1.292309]",
+      "three_subs_Im_leak_E4.5_m4.5_eps0.8_pct": "[-7.190, -7.189]",
+      "three_subs_Im_leak_E3.5_m4.5_eps0.8_pct": "[-31.604, -31.603]",
+      "fv_two_pion_exp_w3.545_sig0.1": "[2.7445e-01, 2.7446e-01]",
+      "fv_two_pion_exp_w3.545_sig0.8": "[3.2247e-05, 3.2248e-05]"
+    },
+    "theorem4_benchmark_audit": {
+      "tasks": 4,
+      "rows_verified": 32768,
+      "cusp_exact": "[0.160864051891, 0.160864051892]",
+      "cusp_err_N2048": -2.727033e-07,
+      "max_dTruth_vs_float64": 4.439e-08,
+      "max_dFit_vs_float64": 6.273e-06,
+      "max_dNoise_vs_float64": 4.138e-05,
+      "max_abs_Im_err_t2_i1835": 39.39302,
+      "max_Im_zscore_t2_i1835": 57217.9,
+      "pct_gt_3sigma_Re_range": [78.56, 82.81],
+      "pct_gt_3sigma_Im_range": [75.85, 83.34],
+      "pole_median_Im_fit_over_truth_m8": "3.52666 / 7.68101",
+      "pole_median_Im_fit_over_truth_m20": "4.04483 / 7.94671"
+    }
+  },
+  "honest_limits": [
+    "No physical-mass lattice QCD gauge-field simulations or measured four-point correlators for B->K l+l- are performed.",
+    "No continuum limit (a -> 0), infinite-volume multi-hadron quantization (psi K, D^{(*)} D_s^{(*)}, K pi pi), or epsilon -> 0+ physical amplitude extrapolation is obtained.",
+    "No weak effective operators O_{1,2}^{(c)}, power-divergence subtraction, RI-SMom-to-MSbar matching, contact-term t<0 cancellation, physical m_b extrapolation, or q^2 dependence is computed.",
+    "The audited 32,768-row benchmark uses a synthetic positive 1D spectral density and noiseless correlators with assumed iid noise covariance, omitting the sign-indefinite nature and correlated covariance of physical B->K l+l- correlators.",
+    "The Bresciani-Bruno-Hansen finite-volume effective mass formula (m_env, quoted as m_eff in arXiv:2609.02239v1) cited from arXiv:2606.14349v2 applies to elastic two-pion states rather than coupled-channel charmonium and open-charm rescattering."
+  ],
+  "verification": {
+    "script": "verify.sh",
+    "output": "check_output.txt",
+    "precision": "FLINT arb 120 decimal digits with exact arf.man_exp() rational outward rounding, exact sympy symbolic checks, and full 32,768-row float64 replay",
+    "data_archives": [
+      {"path": "data/results_0.json.gz", "gz_sha256": "f7a726df14c744933dcc8d30a044dffcaf09d14a88cd647e4a361dc3b1741f2f", "raw_sha256": "2c2d16f19c062ceb477524208e27bf112fc7cddf4005f6487726642fdc78e4eb"},
+      {"path": "data/results_1.json.gz", "gz_sha256": "d7de59aa3fa1d009a771cae6b41a6eb7ce48e75e272891bdeef9deafc4b1e2a6", "raw_sha256": "5e5ddd76a3d2d3d248827e3fe8b0d052780bd5118b26c9bce4b91fd0db01acee"},
+      {"path": "data/results_2.json.gz", "gz_sha256": "24c63ed1c26230dbef9aef1e68c71bbabaf8e42486bef2fedcc8322ef25dbdc8", "raw_sha256": "0d8206bde2adee0ebcac9b6a60e0cb1b5f49878c5568e55808b27f6fc38da81c"},
+      {"path": "data/results_3.json.gz", "gz_sha256": "8cab75ac6daed66813099b57da12bbd0c1009050ef0dc3d63664138457230166", "raw_sha256": "709420a3de95991379b2ce0ae0b00addcbef75787806445462670e9d12ee8635"}
+    ]
+  },
+  "references": [
+    "https://arxiv.org/abs/2508.03655",
+    "https://doi.org/10.1103/qk4f-1dv5",
+    "https://arxiv.org/abs/2609.02239",
+    "https://arxiv.org/abs/2610.19917",
+    "https://inspirehep.net/files/e683c4a0cdaaa572512649d4a720bd4e",
+    "https://arxiv.org/abs/1903.06476",
+    "https://arxiv.org/abs/2306.07228",
+    "https://arxiv.org/abs/1903.11735",
+    "https://arxiv.org/abs/1704.08993",
+    "https://doi.org/10.1007/BF02102039",
+    "https://arxiv.org/abs/2407.02069",
+    "https://doi.org/10.1007/JHEP01(2025)091",
+    "https://arxiv.org/abs/2407.04141",
+    "https://arxiv.org/abs/2408.11766",
+    "https://arxiv.org/abs/2606.14349",
+    "https://arxiv.org/abs/2312.17658"
+  ],
+  "files": [
+    "README.md",
+    "proof.md",
+    "verify.py",
+    "verify.sh",
+    "check_output.txt",
+    "log.md",
+    "candidate.json",
+    "data/results_0.json.gz",
+    "data/results_1.json.gz",
+    "data/results_2.json.gz",
+    "data/results_3.json.gz"
+  ]
+}
