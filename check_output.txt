@@ -32,6 +32,7 @@ THM2A_CHI2 m=20 P_exceed_sqrtm=0.4579 delta99_over_sig=6.1291 sqrtm=4.4721
 THM2A_RHO_CALIB x=0 gam=0.01000 rho_L2=[3.991603, 3.991604] lam_rms_m8=[5.0210e-11, 5.0211e-11] lam_rms_m20=[1.2552e-10, 1.2553e-10]
 THM2A_RHO_CALIB x=0.5 gam=0.03000 rho_L2=[2.307739, 2.307740] lam_rms_m8=[1.5021e-10, 1.5022e-10] lam_rms_m20=[3.7554e-10, 3.7555e-10]
 THM2A_RHO_CALIB x=1 gam=0.05000 rho_L2=[1.790699, 1.790700] lam_rms_m8=[2.4948e-10, 2.4949e-10] lam_rms_m20=[6.2371e-10, 6.2372e-10]
+THM2A_HLT_TOY E_star_vs_Eth_norm_shift=PASS A0_ratio=4469/2525 r2_Estar_lt_r2_Eth=PASS diff=4963594627784491803/2438291511714244300
 THM2A_FLOOR E=1.0 eta=0.05 m=20 lam=1e-40 rel_Re=[0.45698, 0.45699] rel_Im=[0.42984, 0.42985]
 CHECK THM2A_MINIMAX expint_3/3 woodbury_exact hlt_woodbury_exact chi2_4/4 calibration_3/3 floor_gt_0.30 PASS
 THM2B_CL D=0.05 p= 6 dC_l2=[1.44915e-10, 1.44916e-10] lecam_p=[0.499997, 0.499998] dIm(.01)=[26.1335, 26.1336] dIm(.02)=[7.2048, 7.2049] dIm(.05)=[0.2848, 0.2849] dRe_off(.02)=[4.0048, 4.0049]
@@ -116,13 +117,13 @@ THM4_ARB t=3 min_lam i=2017 lam=1.001e-11 gj_fit=6.461e-07 gj_noise=1.087e-05 qu
 THM4_ARB t=3 pole    i=5157 lam=9.434e-07 gj_fit=3.131e-10 gj_noise=1.558e-12 quad_tr=9.227e-07 quad_fit=1.617e-05 exact_bias_Re=[4.64651, 4.64652] exact_bias_Im=[-31.67666, -31.67665] exact_Rn=[0.00842, 0.00843] exact_In=[0.00855, 0.00856]
 THM4_ARB_SEL8_MAX gj_fit=2.025e-06 gj_noise=2.568e-05 quad_tr=2.045e-06 quad_fit=2.381e-05
 THM4_QSCR_32K max_tr_Re=1.341776e-05(t=1,i=6390) max_tr_Im=2.233101e-05(t=2,i=5287) max_fit=1.237079e-04(t=3,i=2176,Re)
-THM4_ARB_QPEAK qtr_Re_max t=1 i=6390 E=1.312067 eta=0.010498 lam=1.222e-07 q_tr_Re=[1.34177e-05, 1.34178e-05] q_tr_Im=[1.38134e-05, 1.38135e-05] q_fit_Re=[1.04772e-06, 1.04773e-06] q_fit_Im=[4.08129e-06, 4.08130e-06] exact_bias_Re=[0.60637, 0.60638] exact_bias_Im=[2.96815, 2.96816]
-THM4_ARB_QPEAK qtr_Im_max t=2 i=5287 E=1.303764 eta=0.012549 lam=1.005e-08 q_tr_Re=[2.97471e-06, 2.97472e-06] q_tr_Im=[2.23310e-05, 2.23311e-05] q_fit_Re=[2.48749e-05, 2.48750e-05] q_fit_Im=[8.21165e-06, 8.21166e-06] exact_bias_Re=[0.22566, 0.22567] exact_bias_Im=[2.46362, 2.46363]
-THM4_ARB_QPEAK qfit_max   t=3 i=2176 E=0.481158 eta=0.017820 lam=3.157e-11 q_tr_Re=[3.41013e-07, 3.41014e-07] q_tr_Im=[6.78587e-09, 6.78588e-09] q_fit_Re=[1.23613e-04, 1.23614e-04] q_fit_Im=[3.53122e-07, 3.53123e-07] exact_bias_Re=[-0.12802, -0.12801] exact_bias_Im=[-1.54279, -1.54278]
+THM4_ARB_QSEL scr_tr_Re t=1 i=6390 E=1.312067 eta=0.010498 lam=1.222e-07 q_tr_Re=[1.34177e-05, 1.34178e-05] q_tr_Im=[1.38134e-05, 1.38135e-05] q_fit_Re=[1.04772e-06, 1.04773e-06] q_fit_Im=[4.08129e-06, 4.08130e-06] exact_bias_Re=[0.60637, 0.60638] exact_bias_Im=[2.96815, 2.96816]
+THM4_ARB_QSEL scr_tr_Im t=2 i=5287 E=1.303764 eta=0.012549 lam=1.005e-08 q_tr_Re=[2.97471e-06, 2.97472e-06] q_tr_Im=[2.23310e-05, 2.23311e-05] q_fit_Re=[2.48749e-05, 2.48750e-05] q_fit_Im=[8.21165e-06, 8.21166e-06] exact_bias_Re=[0.22566, 0.22567] exact_bias_Im=[2.46362, 2.46363]
+THM4_ARB_QSEL scr_fit   t=3 i=2176 E=0.481158 eta=0.017820 lam=3.157e-11 q_tr_Re=[3.41013e-07, 3.41014e-07] q_tr_Im=[6.78587e-09, 6.78588e-09] q_fit_Re=[1.23613e-04, 1.23614e-04] q_fit_Im=[3.53122e-07, 3.53123e-07] exact_bias_Re=[-0.12802, -0.12801] exact_bias_Im=[-1.54279, -1.54278]
 THM4_TUNE t=0 i=2261 orig  lam=3.6417e-05 f64_dIm=+9.27087e-01 f64_ImN=1.46483e-03 f64_zIm=632.8959 f64_zRe=937.3543 arb_zIm=[632.9005, 632.9006]
 THM4_TUNE t=0 i=2261 1e-7  lam=1.0000e-07 f64_dIm=+4.00717e-02 f64_ImN=8.55859e-03 f64_zIm=4.6820 f64_zRe=56.7144 arb_zIm=[4.6847, 4.6848]
 THM4_TUNE t=0 i=2261 1e-8  lam=1.0000e-08 f64_dIm=+4.40747e-03 f64_ImN=1.48491e-02 f64_zIm=0.2968 f64_zRe=14.3467 arb_zIm=[0.2981, 0.2982]
 THM4_TUNE t=0 i=2261 1e-9  lam=1.0000e-09 f64_dIm=-5.41807e-02 f64_ImN=1.09611e-01 f64_zIm=0.4943 f64_zRe=7.3259 arb_zIm=[0.4941, 0.4942]
 THM4_TUNE t=0 i=2261 1e-11 lam=1.0000e-11 f64_dIm=-7.43576e-01 f64_ImN=1.46802e+00 f64_zIm=0.5065 f64_zRe=0.4317 arb_zIm=[0.5065, 0.5066]
-CHECK THM4_SOLVER_AND_DATA_AUDIT replay_32768 em_bw_1/1 arb_sel8_8/8 qscr_32768 qpeak_arb_3/3 tune_2261 PASS
+CHECK THM4_SOLVER_AND_DATA_AUDIT replay_32768 em_bw_1/1 arb_sel8_8/8 qscr_32768 qsel_arb_3/3 tune_2261 PASS
 SUMMARY_JSON {"arb_dps": 120, "claim_type": "partial_result", "problem": "PC-008795", "rows_verified": 32768, "status": "PASS", "tasks": 4}

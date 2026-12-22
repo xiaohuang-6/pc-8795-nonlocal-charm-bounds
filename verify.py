@@ -12,8 +12,10 @@ Verifies:
      witnesses for the N=2048 numerical Gram matrix (m in {12,16,20}).
   3. THM2A_MINIMAX: Exact complex expint(1,.) formula for kernel projections
      b_l, exact closed-form ||K_s||_{L2}^2, exact Woodbury identity (including
-     the generalized weighted/correlated physical-HLT form for Eqs. (138)-(141)
-     of arXiv:2508.03655v2), certified relative minimax risks r_s(m, lam)/||K_s||
+     the generalized weighted/correlated physical-HLT form for Eqs. (134),
+     (138)-(141) of arXiv:2508.03655v2, contrasting fixed-support E* vs.
+     larger-class E_th lower limits, lambda normalization, and R(E*)<=R(E_th)),
+     certified relative minimax risks r_s(m, lam)/||K_s||
      for the synthetic unweighted iid model class, heuristic RMS-scale ratio
      lam_rms = m*sigma^2/||rho||_{L2}^2 (with chi^2_m exceedance check proving
      sqrt(m)*sigma is not a deterministic noise bound), and correlator precision
@@ -37,9 +39,10 @@ Verifies:
      Euler-Maclaurin O(h^2) endpoint + O(h^{3/2}) cusp quadrature audit,
      120-digit arb replays of the 8 selected extremal rows (separating
      Gauss-Jordan roundoff, midpoint quadrature error, and inverse-problem
-     bias), full 32,768-row truth and fit quadrature screening with 120-digit
-     arb certification of the archive peak rows (incl. task 2 row 5287 and
-     task 3 row 2176), task 0 row 2261 ridge-tuning counterexample (lam=1e-8),
+     bias), full 32,768-row float64 truth and fit quadrature screening with
+     120-digit arb certification restricted to the three rows selected by that
+     screen (task 1 row 6390, task 2 row 5287, task 3 row 2176; not certified as
+     global archive maxima), task 0 row 2261 ridge-tuning counterexample (lam=1e-8),
      and global/binned bias-vs-noise statistics.
 
 All decimal intervals are strictly outward-rounded from exact FLINT arf
@@ -729,17 +732,61 @@ def check_thm2a_minimax():
         print(f"THM2A_RHO_CALIB x={x_s} gam={gam.mid().str(4, radius=False)} rho_L2={fmt_fix(norm_l2, 6)} "
               f"lam_rms_m8={fmt_sci(lam_rms_m8, 5)} lam_rms_m20={fmt_sci(lam_rms_m20, 5)}")
 
-    # Verify generalized weighted/correlated Woodbury identity for physical HLT (matrix test)
-    L_sp = sp.Matrix([[sp.Rational(1, 2), sp.Rational(1, 3), sp.Rational(1, 5)],
-                      [sp.Rational(1, 4), sp.Rational(1, 2), sp.Rational(1, 7)]])
-    W_sp = sp.diag(sp.Rational(3, 2), sp.Rational(5, 4), sp.Rational(7, 3))  # inverse weight e^{-beta a E}
+    # Verify generalized weighted/correlated Woodbury identity, lambda_eff
+    # normalization shift, and fixed-support (E*) vs larger-class (E_th)
+    # minimax risk monotonicity R(E*) <= R(E_th) in exact rational arithmetic
+    # on a discrete toy model (index 0 represents [E_th, E*), indices {1,2}
+    # represent [E*, inf)).
+    L_full = sp.Matrix([[sp.Rational(1, 2), sp.Rational(1, 3), sp.Rational(1, 5)],
+                        [sp.Rational(1, 4), sp.Rational(1, 2), sp.Rational(1, 7)]])
+    W_full = sp.diag(sp.Rational(3, 2), sp.Rational(5, 4), sp.Rational(7, 3))  # inverse weight e^{-beta a E}
+    psi_full = sp.Matrix([sp.Rational(6, 5), sp.Rational(4, 3), sp.Rational(1, 2)])  # e^{beta a E} K
     Sig_sp = sp.Matrix([[sp.Integer(4), sp.Integer(1)], [sp.Integer(1), sp.Integer(3)]])
     alp = sp.Rational(2, 5)  # M^2 / delta^2
-    # Adjoint L^*: L^* g = W^{-1} L^T g, so L L^* = L W^{-1} L^T = G^(beta)
-    Ls = W_sp.inv() * L_sp.T
-    Gb = L_sp * Ls
-    lhs_w = (sp.eye(3) + alp * Ls * Sig_sp.inv() * L_sp) * (sp.eye(3) - Ls * (Sig_sp / alp + Gb).inv() * L_sp)
-    assert sp.simplify(lhs_w - sp.eye(3)) == sp.zeros(3, 3)
+    C0_sq = sp.Rational(9, 4)  # toy C~(0)^2
+    L_sub = L_full[:, 1:3]
+    W_sub = W_full[1:3, 1:3]
+    psi_sub = psi_full[1:3, :]
+
+    def _hlt_toy_check(L_m, W_m, psi_v):
+        k = W_m.rows
+        Ls = W_m.inv() * L_m.T  # L^* g = W^{-1} L^T g
+        Gb = L_m * Ls           # G^{(beta, E_0)} = L L^*
+        b_v = L_m * psi_v       # b^{(beta, E_0)} = L psi
+        # Check residual identity A[g] = (L^* g - psi)^T W (L^* g - psi) = A[0] - 2 g^T b + g^T G g
+        A0 = (psi_v.T * W_m * psi_v)[0, 0]
+        # Operator Woodbury identity
+        lhs_w = (sp.eye(k) + alp * Ls * Sig_sp.inv() * L_m) * (sp.eye(k) - Ls * (Sig_sp / alp + Gb).inv() * L_m)
+        assert sp.simplify(lhs_w - sp.eye(k)) == sp.zeros(k, k)
+        # Dual minimax risk^2 / M^2 and primal optimal weights
+        g_star = (Gb + Sig_sp / alp).inv() * b_v
+        r2_dual = sp.simplify(A0 - (b_v.T * g_star)[0, 0])
+        res = Ls * g_star - psi_v
+        A_opt = sp.simplify((res.T * W_m * res)[0, 0])
+        r2_prim = sp.simplify(A_opt + (g_star.T * (Sig_sp / alp) * g_star)[0, 0])
+        assert r2_dual == r2_prim and r2_dual > 0
+        # Normalized HLT functional W[g] = A[g]/A[0] + lam * (g^T Sig g / C0_sq)
+        lam_eff = sp.simplify(C0_sq / (alp * A0))
+        grad_W = sp.simplify((2 * (Gb * g_star - b_v) / A0) + (2 * lam_eff / C0_sq) * (Sig_sp * g_star))
+        assert grad_W == sp.zeros(2, 1)
+        return A0, lam_eff, r2_dual, g_star
+
+    A0_th, lam_th, r2_th, g_th = _hlt_toy_check(L_full, W_full, psi_full)
+    A0_st, lam_st, r2_st, g_st = _hlt_toy_check(L_sub, W_sub, psi_sub)
+    assert A0_st < A0_th
+    assert sp.simplify(lam_st - (A0_th / A0_st) * lam_th) == 0 and lam_st > lam_th
+    assert r2_st < r2_th
+    # Verify mismatched lambda_eff(E_th) inside E*-normalized W^{E*} does NOT stationarize at g_st
+    Ls_st = W_sub.inv() * L_sub.T
+    Gb_st = L_sub * Ls_st
+    b_st = L_sub * psi_sub
+    grad_mismatch = sp.simplify((2 * (Gb_st * g_st - b_st) / A0_st) + (2 * lam_th / C0_sq) * (Sig_sp * g_st))
+    assert grad_mismatch != sp.zeros(2, 1)
+    # Also confirm strict gap arises from nonzero optimal E_th residual on index 0
+    res_0 = ((W_full.inv() * L_full.T) * g_th - psi_full)[0, 0]
+    assert res_0 != 0
+    print(f"THM2A_HLT_TOY E_star_vs_Eth_norm_shift=PASS A0_ratio={sp.Rational(A0_th, A0_st)} "
+          f"r2_Estar_lt_r2_Eth=PASS diff={sp.simplify(r2_th - r2_st)}")
 
     # 6. Check that even at lam = 1e-40 (m=20, E=1.0, eta=0.05), relative minimax error stays > 0.30
     br, bi = b_vecs_arb(20, arb("1.0"), arb("0.05"))
@@ -1156,7 +1203,9 @@ def check_thm4_audit(datasets: dict[int, np.ndarray]):
     print(f"THM4_ARB_SEL8_MAX gj_fit={arb_ceil_sci(sel_max_gj_fit, 4)} gj_noise={arb_ceil_sci(sel_max_gj_n, 4)} "
           f"quad_tr={arb_ceil_sci(sel_max_qtr, 4)} quad_fit={arb_ceil_sci(sel_max_qfit, 4)}")
 
-    # 4. Full 32,768-row float64 quadrature screen (truth & fit) + 120-digit arb certification of peak rows
+    # 4. Full 32,768-row float64 quadrature screen (truth & fit) + 120-digit arb certification
+    #    at the three screen-selected rows only (NOT certified global archive maxima, since
+    #    competing rows are screened in float64 without interval exclusion bounds).
     gl_x, gl_w = np.polynomial.legendre.leggauss(16)
     def comp_gl(edges):
         xs = np.concatenate([0.5 * (edges[i + 1] - edges[i]) * gl_x + 0.5 * (edges[i + 1] + edges[i]) for i in range(len(edges) - 1)])
@@ -1243,11 +1292,12 @@ def check_thm4_audit(datasets: dict[int, np.ndarray]):
     print(f"THM4_QSCR_32K max_tr_Re={scr_tr_re[0]:.6e}(t={scr_tr_re[1]},i={scr_tr_re[2]}) "
           f"max_tr_Im={scr_tr_im[0]:.6e}(t={scr_tr_im[1]},i={scr_tr_im[2]}) "
           f"max_fit={scr_fit[0]:.6e}(t={scr_fit[1]},i={scr_fit[2]},{scr_fit[3]})")
-    # Certify archive quadrature peak rows in 120-digit arb (asserting GL screen agrees tightly)
+    # Certify quadrature errors in 120-digit arb at the three rows selected by the float64 screen
+    # (does not establish certified exclusion bounds on competing rows)
     assert (scr_tr_im[1], scr_tr_im[2]) == (2, 5287)
-    for tag, t_p, idx_p in (("qtr_Re_max", scr_tr_re[1], scr_tr_re[2]),
-                            ("qtr_Im_max", scr_tr_im[1], scr_tr_im[2]),
-                            ("qfit_max", scr_fit[1], scr_fit[2])):
+    for tag, t_p, idx_p in (("scr_tr_Re", scr_tr_re[1], scr_tr_re[2]),
+                            ("scr_tr_Im", scr_tr_im[1], scr_tr_im[2]),
+                            ("scr_fit", scr_fit[1], scr_fit[2])):
         m_p = 8 + 4 * t_p
         r_p = datasets[t_p][idx_p]
         xa, Ea, etaa, lama = [arb(repr(float(r_p[k]))) for k in range(4)]
@@ -1262,13 +1312,13 @@ def check_thm4_audit(datasets: dict[int, np.ndarray]):
         if_e = sum(C_e[i, 0] * gi_e[i, 0] for i in range(m_p))
         qtr_r, qtr_i = abs(zr_q - zr_e), abs(zi_q - zi_e)
         qfit_r, qfit_i = abs(rf_q - rf_e), abs(if_q - if_e)
-        if tag == "qtr_Im_max":
+        if tag == "scr_tr_Im":
             assert qtr_i.lower() > arb("2.23e-5") and qtr_i.upper() < arb("2.24e-5")
-        if tag == "qtr_Re_max":
+        if tag == "scr_tr_Re":
             assert abs(qtr_r - arb(repr(scr_tr_re[0]))).upper() < arb("1e-10")
-        if tag == "qfit_max":
+        if tag == "scr_fit":
             assert max(qfit_r.upper(), qfit_i.upper()) > arb("1.23e-4")
-        print(f"THM4_ARB_QPEAK {tag:10s} t={t_p} i={idx_p:4d} E={r_p[1]:.6f} eta={r_p[2]:.6f} "
+        print(f"THM4_ARB_QSEL {tag:9s} t={t_p} i={idx_p:4d} E={r_p[1]:.6f} eta={r_p[2]:.6f} "
               f"lam={r_p[3]:.3e} q_tr_Re={fmt_sci(qtr_r, 6)} q_tr_Im={fmt_sci(qtr_i, 6)} "
               f"q_fit_Re={fmt_sci(qfit_r, 6)} q_fit_Im={fmt_sci(qfit_i, 6)} "
               f"exact_bias_Re={fmt_fix(rf_e - zr_e, 5)} exact_bias_Im={fmt_fix(if_e - zi_e, 5)}")
@@ -1312,7 +1362,7 @@ def check_thm4_audit(datasets: dict[int, np.ndarray]):
             assert 0.295 < zIm_f < 0.300 and arb("0.295") < zIm_a < arb("0.302")
         print(f"THM4_TUNE t=0 i=2261 {tag_l:5s} lam={lf:.4e} f64_dIm={dIm_f:+.5e} f64_ImN={in_f:.5e} f64_zIm={zIm_f:.4f} "
               f"f64_zRe={zRe_f:.4f} arb_zIm={fmt_fix(zIm_a, 4)}")
-    print("CHECK THM4_SOLVER_AND_DATA_AUDIT replay_32768 em_bw_1/1 arb_sel8_8/8 qscr_32768 qpeak_arb_3/3 tune_2261 PASS")
+    print("CHECK THM4_SOLVER_AND_DATA_AUDIT replay_32768 em_bw_1/1 arb_sel8_8/8 qscr_32768 qsel_arb_3/3 tune_2261 PASS")
 
 
 def main():
