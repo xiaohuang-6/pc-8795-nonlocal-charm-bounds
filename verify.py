@@ -11,23 +11,36 @@ Verifies:
      effective degrees of freedom d_eff(m, lam), and IEEE-754 SPD failure
      witnesses for the N=2048 numerical Gram matrix (m in {12,16,20}).
   3. THM2A_MINIMAX: Exact complex expint(1,.) formula for kernel projections
-     b_l, exact closed-form ||K_s||_{L2}^2, exact Woodbury identity, certified
-     relative minimax risks r_s(m, lam)/||K_s||, ||rho||_{L2} calibration, and
-     correlator precision threshold sigma_max.
+     b_l, exact closed-form ||K_s||_{L2}^2, exact Woodbury identity (including
+     the generalized weighted/correlated physical-HLT form for Eqs. (138)-(141)
+     of arXiv:2508.03655v2), certified relative minimax risks r_s(m, lam)/||K_s||
+     for the synthetic unweighted iid model class, heuristic RMS-scale ratio
+     lam_rms = m*sigma^2/||rho||_{L2}^2 (with chi^2_m exceedance check proving
+     sqrt(m)*sigma is not a deterministic noise bound), and correlator precision
+     threshold.
   4. THM2B_CHEBYSHEV_LECAM: Exact Chebyshev-Lobatto nonnegative probability-
      measure pairs (mu_+, mu_-), moment cancellation j=0..p-1, binomial tail
      bound, certified ||Delta C||_2, |Delta H^Im|, |Delta H^Re|, and exact
-     Gaussian Le Cam minimax failure probability at sigma = 1e-5.
+     worst-case Gaussian Le Cam minimax failure lower bound over {mu_+, mu_-}
+     at sigma = 1e-5.
   5. THM3_ANALYTIC_AND_2508: Exact Breit-Wigner Cauchy semigroup law, exact
-     finite-interval antiderivative (simple & double pole), exact geometric
-     Taylor remainder, charmonium scales from arXiv:2508.03655v2 Tables I-II,
-     exact 3-times-subtracted kernel identity & leakage, Eq. (141) a/sinh
-     distortion, eps(m) < Delta(m) window thresholds, and two-pion finite-
-     volume effective mass m_env (quoted as m_eff in [2]) from arXiv:2606.14349v2.
+     finite-interval antiderivative using differences of two continuous
+     principal logarithms (simple & double pole, plus branch-cut check against
+     the defective single ratio log), exact geometric Taylor remainder,
+     charmonium scales from arXiv:2508.03655v2 Tables I-II, exact 3-times-
+     subtracted kernel identity & leakage, Eq. (141) a/sinh distortion and
+     O(e^{-aE}) large-E decay, general alpha-dependent eps(m) < Delta(m)
+     window thresholds (including joint J/psi & psi(2S) narrow-resonance gaps),
+     and two-pion finite-volume m_env (quoted as m_eff in [2]) from
+     arXiv:2606.14349v2.
   6. THM4_SOLVER_AND_DATA_AUDIT: Full 32,768-row float64 replay check,
-     120-digit arb replays of 8 extremal rows (separating Gauss-Jordan roundoff,
-     midpoint cusp quadrature error, and inverse-problem bias), exact sqrt-cusp
-     quadrature audit, and global/binned bias-vs-noise statistics.
+     Euler-Maclaurin O(h^2) endpoint + O(h^{3/2}) cusp quadrature audit,
+     120-digit arb replays of the 8 selected extremal rows (separating
+     Gauss-Jordan roundoff, midpoint quadrature error, and inverse-problem
+     bias), full 32,768-row truth and fit quadrature screening with 120-digit
+     arb certification of the archive peak rows (incl. task 2 row 5287 and
+     task 3 row 2176), task 0 row 2261 ridge-tuning counterexample (lam=1e-8),
+     and global/binned bias-vs-noise statistics.
 
 All decimal intervals are strictly outward-rounded from exact FLINT arf
 binary rationals via arf.man_exp() and exact integer floor/ceil division.
@@ -680,7 +693,19 @@ def check_thm2a_minimax():
         ri = (nIm - sum(bi[i, 0] * gi[i, 0] for i in range(20))).sqrt() / nIm.sqrt()
         print(f"THM2A_OFFPOLE E={E_s} eta=0.05 m=20 lam=1e-11 rel_Re={fmt_fix(rr, 5)} rel_Im={fmt_fix(ri, 5)}")
 
-    # 5. Exact ||rho||_{L2} calibration for solve.cpp at x=0, 0.5, 1.0 (gam=0.01, 0.03, 0.05)
+    # 5. Heuristic RMS-scale ratio lam_rms = m*sigma^2/||rho||_{L2}^2 for solve.cpp
+    # at x=0, 0.5, 1.0 (gam=0.01, 0.03, 0.05). Note: delta = sqrt(m)*sigma is a
+    # Gaussian RMS scale, NOT a deterministic bound on ||xi||_2, and setting
+    # M = ||rho||_{L2} leaves zero room for noise in E(M, delta); scaling both
+    # by sqrt(2) keeps delta^2/M^2 = lam_rms unchanged while allowing ||xi||_2 <= sqrt(m)*sigma.
+    import mpmath as mp
+    mp.mp.dps = 40
+    for m_chi in (8, 12, 16, 20):
+        p_exc = float(mp.gammainc(m_chi / 2, m_chi / 2, mp.inf, regularized=True))
+        c99 = float(mp.findroot(lambda c: mp.gammainc(m_chi / 2, c / 2, mp.inf, regularized=True) - mp.mpf("0.01"), m_chi * 2.0))
+        assert 0.40 < p_exc < 0.50
+        print(f"THM2A_CHI2 m={m_chi:2d} P_exceed_sqrtm={p_exc:.4f} delta99_over_sig={math.sqrt(c99):.4f} sqrtm={math.sqrt(m_chi):.4f}")
+
     u_hi = (WMAX - arb("1.3")).sqrt()
     for x_s in ("0", "0.5", "1"):
         gam = arb("0.01") + arb("0.04") * arb(x_s)
@@ -693,10 +718,28 @@ def check_thm2a_minimax():
         n2_lo = acb.integral(rho_sq_bw, WMIN, arb("1.3"), rel_tol=1e-22, abs_tol=1e-22).real
         n2_hi = acb.integral(rho_sq_u, arb(0), u_hi, rel_tol=1e-22, abs_tol=1e-22).real
         norm_l2 = (n2_lo + n2_hi).sqrt()
-        lam_star_m8 = (arb(8) * SIGMA_BENCH**2) / (norm_l2**2)
-        lam_star_m20 = (arb(20) * SIGMA_BENCH**2) / (norm_l2**2)
+        lam_rms_m8 = (arb(8) * SIGMA_BENCH**2) / (norm_l2**2)
+        lam_rms_m20 = (arb(20) * SIGMA_BENCH**2) / (norm_l2**2)
+        # Verify sqrt(2)-enlarged ellipsoid satisfies ||rho||^2/M^2 + (sqrt(m)*sig)^2/delta^2 == 1
+        # and preserves delta^2/M^2 == lam_rms
+        M8 = arb(2).sqrt() * norm_l2
+        d8 = arb(16).sqrt() * SIGMA_BENCH
+        assert abs((norm_l2**2 / M8**2 + arb(8) * SIGMA_BENCH**2 / d8**2) - 1).upper() < arb("1e-20")
+        assert abs(d8**2 / M8**2 - lam_rms_m8).upper() < arb("1e-20")
         print(f"THM2A_RHO_CALIB x={x_s} gam={gam.mid().str(4, radius=False)} rho_L2={fmt_fix(norm_l2, 6)} "
-              f"lam_star_m8={fmt_sci(lam_star_m8, 5)} lam_star_m20={fmt_sci(lam_star_m20, 5)}")
+              f"lam_rms_m8={fmt_sci(lam_rms_m8, 5)} lam_rms_m20={fmt_sci(lam_rms_m20, 5)}")
+
+    # Verify generalized weighted/correlated Woodbury identity for physical HLT (matrix test)
+    L_sp = sp.Matrix([[sp.Rational(1, 2), sp.Rational(1, 3), sp.Rational(1, 5)],
+                      [sp.Rational(1, 4), sp.Rational(1, 2), sp.Rational(1, 7)]])
+    W_sp = sp.diag(sp.Rational(3, 2), sp.Rational(5, 4), sp.Rational(7, 3))  # inverse weight e^{-beta a E}
+    Sig_sp = sp.Matrix([[sp.Integer(4), sp.Integer(1)], [sp.Integer(1), sp.Integer(3)]])
+    alp = sp.Rational(2, 5)  # M^2 / delta^2
+    # Adjoint L^*: L^* g = W^{-1} L^T g, so L L^* = L W^{-1} L^T = G^(beta)
+    Ls = W_sp.inv() * L_sp.T
+    Gb = L_sp * Ls
+    lhs_w = (sp.eye(3) + alp * Ls * Sig_sp.inv() * L_sp) * (sp.eye(3) - Ls * (Sig_sp / alp + Gb).inv() * L_sp)
+    assert sp.simplify(lhs_w - sp.eye(3)) == sp.zeros(3, 3)
 
     # 6. Check that even at lam = 1e-40 (m=20, E=1.0, eta=0.05), relative minimax error stays > 0.30
     br, bi = b_vecs_arb(20, arb("1.0"), arb("0.05"))
@@ -710,7 +753,7 @@ def check_thm2a_minimax():
     ri40 = (nIm - sum(bi[i, 0] * gi40[i, 0] for i in range(20))).sqrt() / nIm.sqrt()
     assert rr40.lower() > arb("0.30") and ri40.lower() > arb("0.30")
     print(f"THM2A_FLOOR E=1.0 eta=0.05 m=20 lam=1e-40 rel_Re={fmt_fix(rr40, 5)} rel_Im={fmt_fix(ri40, 5)}")
-    print("CHECK THM2A_MINIMAX expint_3/3 woodbury_exact calibration_3/3 floor_gt_0.30 PASS")
+    print("CHECK THM2A_MINIMAX expint_3/3 woodbury_exact hlt_woodbury_exact chi2_4/4 calibration_3/3 floor_gt_0.30 PASS")
 
 
 def check_thm2b_chebyshev_lecam():
@@ -803,6 +846,19 @@ def check_thm3_analytic_and_2508():
         tail = abs(full - fin)
         print(f"THM3_BW E={E_s} gam={gam_s} eta={eta_s} full_im={fmt_fix(full.imag, 6)} fin_im={fmt_fix(fin.imag, 6)} tail={fmt_sci(tail, 5)}")
 
+    # 1b. Demonstrate why continuous-log difference Log(w-za)-Log(w-zb) is required
+    # (single principal Log((w-z1)/(w-z2b)) crosses (-inf, 0] and jumps by 2*pi*i/(z1-z2b))
+    z1_bc, z2b_bc = acb(arb("1.0"), arb("0.05")), acb(arb("1.0"), arb("-0.01"))
+    ratio_log = (((acb(WMAX) - z1_bc) / (acb(WMAX) - z2b_bc)).log()
+                 - ((acb(WMIN) - z1_bc) / (acb(WMIN) - z2b_bc)).log()) / (z1_bc - z2b_bc)
+    diff_log = (((acb(WMAX) - z1_bc).log() - (acb(WMAX) - z2b_bc).log())
+                - ((acb(WMIN) - z1_bc).log() - (acb(WMIN) - z2b_bc).log())) / (z1_bc - z2b_bc)
+    num_bc = acb.integral(lambda w, _: 1 / ((w - z1_bc) * (w - z2b_bc)), WMIN, WMAX, rel_tol=1e-25, abs_tol=1e-25)
+    expected_jump = -2 * acb(0, 1) * arb.pi() / (z1_bc - z2b_bc)
+    assert abs(diff_log - num_bc).upper() < arb("1e-20")
+    assert abs((ratio_log - diff_log) - expected_jump).upper() < arb("1e-70")
+    print(f"THM3_BRANCH_CUT diff_err={arb_ceil_sci(abs(diff_log - num_bc), 4)} ratio_jump_err={fmt_fix(abs(ratio_log - num_bc), 6)}")
+
     # 2. Exact geometric Taylor remainder identity (symbolic + arb)
     z_sym, e_sym = sp.symbols("z eta")
     for d in (1, 2, 3):
@@ -838,16 +894,68 @@ def check_thm3_analytic_and_2508():
     m_etass = arb("0.6899")
     print(f"THM3_2508 a_inv={fmt_fix(a_inv, 6)} L_fm={fmt_fix(L_fm, 5)} L_gev={fmt_fix(L_gev, 5)} pi_over_2a={fmt_fix(arb.pi() * a_inv / 2, 5)}")
 
-    # Exact eps(m) < Delta(m) boundaries for alpha=0.5, delta=0.15 GeV on [E_th, 5.5] GeV
-    # (Lower branch lies below psi(2S) and is obstructed by J/psi; upper branch lies above psi(2S).)
-    m_lo_K = (arb("4.1846") + arb("0.5") * (arb("3.5") - arb("0.15"))) / arb("1.5")
-    m_thr_K = (arb("4.1846") - arb("1.675")) / arb("0.5")
-    m_lo_ss = (arb("3.69") + m_etass + arb("0.5") * (arb("3.7") - arb("0.15"))) / arb("1.5")
-    m_thr_ss = (arb("3.69") + m_etass - arb("0.5") * (arb("3.7") - arb("0.15"))) / arb("0.5")
-    assert abs(m_lo_K - arb("3.9064")).upper() < arb("1e-70")
-    assert abs(m_thr_K - arb("5.0192")).upper() < arb("1e-70")
-    assert abs(m_thr_ss - arb("5.2098")).upper() < arb("1e-70")
-    print(f"THM3_WINDOW m_lo_BK={fmt_fix(m_lo_K, 4)} m_thr_BK={fmt_fix(m_thr_K, 4)} m_lo_Bsetass={fmt_fix(m_lo_ss, 4)} m_thr_Bsetass={fmt_fix(m_thr_ss, 4)}")
+    # Exact alpha-dependent eps(m) < Delta(m) windows for arXiv:2508.03655v2 Eq. (143):
+    # eps(m) = alpha * (|m - E_th| + delta), delta = 0.15 GeV,
+    # alpha in {0.5, 0.6, 0.8, 1, 1.25, 1.5, 2}.
+    # Above P = m_psi(2S) + m_spec: (1 - alpha)*m > P - alpha*(E_th - delta),
+    # which is EMPTY for alpha >= 1 since P > E_th and delta > 0.
+    # Below P: (1 + alpha)*m < P + alpha*(E_th - delta).
+    # Also check joint gap criterion eps(m) < min(|m - P_J/psi|, |m - P_psi(2S)|).
+    s_al, s_m, s_P, s_Eth, s_d = sp.symbols("alpha m P Eth delta", real=True)
+    assert sp.simplify((s_m - s_P) - s_al * (s_m - s_Eth + s_d) - ((1 - s_al) * s_m - (s_P - s_al * (s_Eth - s_d)))) == 0
+    assert sp.simplify((s_P - s_m) - s_al * (s_m - s_Eth + s_d) - ((s_P + s_al * (s_Eth - s_d)) - (1 + s_al) * s_m)) == 0
+    d_w = arb("0.15")
+    for ch, Eth_s, Pj_s, P2_s in (
+        ("BK", "3.5", "3.5446", "4.1846"),
+        ("Bsetass", "3.7", "3.7399", "4.3799"),
+    ):
+        Eth, Pj, P2 = arb(Eth_s), arb(Pj_s), arb(P2_s)
+        a_max_55 = (arb("5.5") - P2) / (arb("5.5") - Eth + d_w)
+        a_max_bj = (Pj - Eth) / d_w
+        a_max_bet = (P2 - Pj) / (P2 + Pj - 2 * (Eth - d_w))
+        print(f"THM3_WIN_CRIT ch={ch} a_max_upper_5.5={fmt_fix(a_max_55, 4)} a_max_below_jpsi={fmt_fix(a_max_bj, 4)} a_max_between={fmt_fix(a_max_bet, 4)}")
+        for a_s in ("0.5", "0.6", "0.8", "1", "1.25", "1.5", "2"):
+            al = arb(a_s)
+            m_lo2 = (P2 + al * (Eth - d_w)) / (1 + al)
+            assert m_lo2.lower() > Eth.upper()
+            if al.upper() < 1:
+                m_hi2 = (P2 - al * (Eth - d_w)) / (1 - al)
+                m_hij = (Pj - al * (Eth - d_w)) / (1 - al)
+                # Verify boundary equality eps(m_hi2) == m_hi2 - P2
+                assert abs(al * (m_hi2 - Eth + d_w) - (m_hi2 - P2)).upper() < arb("1e-70")
+                assert abs(al * (m_lo2 - Eth + d_w) - (P2 - m_lo2)).upper() < arb("1e-70")
+                # Check below-J/psi is empty since alpha >= 0.5 > a_max_bj
+                assert al.lower() > a_max_bj.upper()
+                hi_str = fmt_fix(m_hi2, 4)
+                if m_hij.upper() < m_lo2.lower():
+                    bet_str = f"[{fmt_fix(m_hij, 4)},{fmt_fix(m_lo2, 4)}]"
+                else:
+                    bet_str = "EMPTY"
+            else:
+                # Prove upper branch is strictly empty: at m=P2, eps-gap > 0, slope alpha-1 >= 0
+                assert (al * (P2 - Eth + d_w)).lower() > 0
+                hi_str = "EMPTY"
+                bet_str = "EMPTY"
+            print(f"THM3_WINDOW ch={ch} alpha={a_s} m_lo_psi2S={fmt_fix(m_lo2, 4)} m_hi_psi2S={hi_str} joint_between={bet_str}")
+        # Check alpha=0.5 exact reference values
+        m_lo_05 = (P2 + arb("0.5") * (Eth - d_w)) / arb("1.5")
+        m_hi_05 = (P2 - arb("0.5") * (Eth - d_w)) / arb("0.5")
+        if ch == "BK":
+            assert abs(m_lo_05 - arb("3.9064")).upper() < arb("1e-70")
+            assert abs(m_hi_05 - arb("5.0192")).upper() < arb("1e-70")
+            # Explicit witness: B->K at alpha=0.5, m=3.8 GeV is below BOTH narrow-resonance gaps
+            eps_38 = arb("0.5") * (arb("3.8") - Eth + d_w)
+            gap_j38 = arb("3.8") - Pj
+            gap_p38 = P2 - arb("3.8")
+            assert eps_38.upper() < gap_j38.lower() and eps_38.upper() < gap_p38.lower()
+            print(f"THM3_WIN_WITNESS ch=BK alpha=0.5 m=3.8 eps={fmt_fix(eps_38, 4)} gap_jpsi={fmt_fix(gap_j38, 4)} gap_psi2S={fmt_fix(gap_p38, 4)}")
+        else:
+            assert abs(m_hi_05 - arb("5.2098")).upper() < arb("1e-70")
+            eps_40 = arb("0.5") * (arb("4.0") - Eth + d_w)
+            gap_j40 = arb("4.0") - Pj
+            gap_p40 = P2 - arb("4.0")
+            assert eps_40.upper() < gap_j40.lower() and eps_40.upper() < gap_p40.lower()
+            print(f"THM3_WIN_WITNESS ch=Bsetass alpha=0.5 m=4.0 eps={fmt_fix(eps_40, 4)} gap_jpsi={fmt_fix(gap_j40, 4)} gap_psi2S={fmt_fix(gap_p40, 4)}")
 
     # Charmonium table
     for name, mV_s, G_s in (
@@ -881,19 +989,33 @@ def check_thm3_analytic_and_2508():
         rest = -3 / acb(E_t, -eps_t) + 3 / acb(E_t + m_t, -eps_t) - 1 / acb(E_t + 2 * m_t, -eps_t)
         print(f"THM3_3SUBS E={E_s} m={m_s} eps={eps_s} Im_t1={fmt_fix(t1.imag, 6)} Im_rest={fmt_fix(rest.imag, 6)} pct={fmt_fix(100 * rest.imag / t1.imag, 3)}")
 
+    # Verify Eq. (141) applied to Eq. (134) decays as O(e^{-aE}) (NOT e^{-4aE}) so beta < 2 is sharp
+    a_test, m_test, eps_test = arb("0.40278"), arb("4.5"), arb("0.8")
+    E_big = arb("30.0")
+    u_big = acb(E_big, -eps_test)
+    k_sub = (a_test / (a_test * (u_big - m_test)).sinh()
+             - 3 * a_test / (a_test * u_big).sinh()
+             + 3 * a_test / (a_test * (u_big + m_test)).sinh()
+             - a_test / (a_test * (u_big + 2 * m_test)).sinh())
+    k_asym = 2 * a_test * (-a_test * u_big).exp() * (
+        (a_test * m_test).exp() - 3 + 3 * (-a_test * m_test).exp() - (-2 * a_test * m_test).exp()
+    )
+    assert abs(k_sub / k_asym - 1).upper() < arb("1e-8")
+
     # Two-pion finite-volume m_env (arXiv:2606.14349v2; quoted as m_eff in arXiv:2609.02239v1 Sec. 4.5)
     mpi = arb("0.1402")
     for w_s, sig_s in (("3.545", "0.1"), ("3.545", "0.3"), ("3.545", "0.8"), ("4.5", "0.8"), ("5.28", "0.965"), ("5.28", "1.5")):
         meff = arb("0.5") * (((acb(arb(w_s), arb(sig_s)))**2 - 4 * mpi**2).sqrt()).imag
         supp = (-meff * L_gev).exp()
         print(f"THM3_FV w={w_s} sig={sig_s} m_eff={fmt_fix(meff, 5)} m_eff_L={fmt_fix(meff * L_gev, 4)} exp={fmt_sci(supp, 5)}")
-    print("CHECK THM3_ANALYTIC_AND_2508 bw_4/4 taylor_3/3 3subs_id sinh_id fv_6/6 PASS")
+    print("CHECK THM3_ANALYTIC_AND_2508 bw_4/4 branch_cut_1/1 taylor_3/3 windows_alpha_7/7 3subs_id sinh_id sinh_decay fv_6/6 PASS")
 
 
 def check_thm4_audit(datasets: dict[int, np.ndarray]):
-    # 1. Exact continuum cusp integral & midpoint rule error (N=2048, 4096, 8192)
+    # 1. Exact continuum cusp integral & Euler-Maclaurin O(h^2) endpoint + cusp error (N=2048, 4096, 8192)
     u = arb("1.7").sqrt()
     c_exact = arb("-1.3").exp() * (-u * arb("-1.7").exp() + arb.pi().sqrt() / 2 * u.erf())
+    gp_3 = (arb(1) / (2 * u) - u) * arb("-3.0").exp()
     cusp_errs = {}
     for N in (2048, 4096, 8192):
         h = 2.9 / N
@@ -901,7 +1023,19 @@ def check_thm4_audit(datasets: dict[int, np.ndarray]):
         mid = float(h * np.sum(np.sqrt(np.maximum(0.0, w - 1.3)) * np.exp(-w)))
         err = mid - float(Fraction(arf_to_fraction(c_exact.mid()).numerator, arf_to_fraction(c_exact.mid()).denominator))
         cusp_errs[N] = err
-    print(f"THM4_CUSP exact={fmt_fix(c_exact, 12)} err2048={cusp_errs[2048]:+.6e} err4096={cusp_errs[4096]:+.6e} err8192={cusp_errs[8192]:+.6e}")
+    em_cont_2048 = -((arb("2.9") / 2048)**2 / 24) * gp_3
+    # Smooth finite-interval Lorentzian Euler-Maclaurin endpoint check: gam=0.01, w0=1.0 on [0.1, 3.0]
+    gam_em = arb("0.01")
+    bw_em_ex = (((arb("3.0") - 1) / gam_em).atan() - ((arb("0.1") - 1) / gam_em).atan()) / arb.pi()
+    w_em = 0.1 + 2.9 * (np.arange(2048) + 0.5) / 2048
+    bw_em_mid = float((2.9 / 2048) * np.sum(0.01 / np.pi / ((w_em - 1.0)**2 + 0.01**2)))
+    bw_em_err = bw_em_mid - float(Fraction(arf_to_fraction(bw_em_ex.mid()).numerator, arf_to_fraction(bw_em_ex.mid()).denominator))
+    bw_p = lambda x: -2 * gam_em * (x - 1) / (arb.pi() * ((x - 1)**2 + gam_em**2)**2)
+    em_bw_2048 = -((arb("2.9") / 2048)**2 / 24) * (bw_p(arb("3.0")) - bw_p(arb("0.1")))
+    em_bw_ratio = arb(repr(bw_em_err)) / em_bw_2048
+    assert abs(em_bw_ratio - 1).upper() < arb("1e-4")
+    print(f"THM4_CUSP exact={fmt_fix(c_exact, 12)} err2048={cusp_errs[2048]:+.6e} err4096={cusp_errs[4096]:+.6e} err8192={cusp_errs[8192]:+.6e} em_cont2048={fmt_sci(em_cont_2048, 5)}")
+    print(f"THM4_EM_BW gam=0.01 err2048={bw_em_err:+.6e} em_endpoint={fmt_sci(em_bw_2048, 6)} ratio={fmt_fix(em_bw_ratio, 6)}")
 
     # 2. Full 32,768-row float64 replay check & summary statistics
     N = 2048
@@ -977,7 +1111,9 @@ def check_thm4_audit(datasets: dict[int, np.ndarray]):
                       f"Re_med={np.median(re_err[mk]):.4f} ReN_med={np.median(rows[mk,6]):.5f} "
                       f"Im_med={np.median(im_err[mk]):.4f} ImN_med={np.median(rows[mk,9]):.5f}")
 
-    # 3. 120-digit arb replay on 4 min_lam rows + 4 narrowest/on-pole rows (1 per task)
+    # 3. 120-digit arb replay on the 8 selected extremal rows (4 min_lam + 4 pole, 1 per task)
+    # Note: these error maxima apply strictly to these 8 selected rows, NOT the full 32,768-row archive.
+    sel_max_gj_fit, sel_max_gj_n, sel_max_qtr, sel_max_qfit = arb(0), arb(0), arb(0), arb(0)
     for t in range(4):
         m = 8 + 4 * t
         rows = datasets[t]
@@ -1006,14 +1142,177 @@ def check_thm4_audit(datasets: dict[int, np.ndarray]):
             d_gj_n = max(abs(arb(repr(float(r[6]))) - rn_q), abs(arb(repr(float(r[9]))) - in_q))
             d_quad_tr = max(abs(zr_q - zr_e), abs(zi_q - zi_e))
             d_quad_fit = max(abs(rf_q - rf_e), abs(if_q - if_e))
-            assert d_gj_fit.upper() < arb("1e-5") and d_gj_n.upper() < arb("1e-4")
-            assert d_quad_tr.upper() < arb("1e-5") and d_quad_fit.upper() < arb("5e-5")
+            sel_max_gj_fit = sel_max_gj_fit.max(d_gj_fit)
+            sel_max_gj_n = sel_max_gj_n.max(d_gj_n)
+            sel_max_qtr = sel_max_qtr.max(d_quad_tr)
+            sel_max_qfit = sel_max_qfit.max(d_quad_fit)
+            assert d_gj_fit.upper() < arb("2.1e-6") and d_gj_n.upper() < arb("2.6e-5")
+            assert d_quad_tr.upper() < arb("2.1e-6") and d_quad_fit.upper() < arb("2.4e-5")
             print(f"THM4_ARB t={t} {tag:7s} i={idx:4d} lam={r[3]:.3e} "
                   f"gj_fit={arb_ceil_sci(d_gj_fit, 4)} gj_noise={arb_ceil_sci(d_gj_n, 4)} "
                   f"quad_tr={arb_ceil_sci(d_quad_tr, 4)} quad_fit={arb_ceil_sci(d_quad_fit, 4)} "
                   f"exact_bias_Re={fmt_fix(rf_e - zr_e, 5)} exact_bias_Im={fmt_fix(if_e - zi_e, 5)} "
                   f"exact_Rn={fmt_fix(rn_e, 5)} exact_In={fmt_fix(in_e, 5)}")
-    print("CHECK THM4_SOLVER_AND_DATA_AUDIT replay_32768 arb_extremal_8/8 cusp_3/3 PASS")
+    print(f"THM4_ARB_SEL8_MAX gj_fit={arb_ceil_sci(sel_max_gj_fit, 4)} gj_noise={arb_ceil_sci(sel_max_gj_n, 4)} "
+          f"quad_tr={arb_ceil_sci(sel_max_qtr, 4)} quad_fit={arb_ceil_sci(sel_max_qfit, 4)}")
+
+    # 4. Full 32,768-row float64 quadrature screen (truth & fit) + 120-digit arb certification of peak rows
+    gl_x, gl_w = np.polynomial.legendre.leggauss(16)
+    def comp_gl(edges):
+        xs = np.concatenate([0.5 * (edges[i + 1] - edges[i]) * gl_x + 0.5 * (edges[i + 1] + edges[i]) for i in range(len(edges) - 1)])
+        ws = np.concatenate([0.5 * (edges[i + 1] - edges[i]) * gl_w for i in range(len(edges) - 1)])
+        return xs, ws
+    w_lo, wt_lo = comp_gl(np.linspace(0.1, 1.3, 121))
+    w_hi, wt_hi = comp_gl(np.linspace(1.3, 3.0, 171))
+    w_all = np.concatenate([w_lo, w_hi])
+    wt_all = np.concatenate([wt_lo, wt_hi])
+    u_edges = np.concatenate([np.linspace(0.0, 0.3, 61)[:-1], np.linspace(0.3, math.sqrt(1.7), 33)])
+    u_nodes, u_wts = comp_gl(u_edges)
+    w_u = 1.3 + u_nodes**2
+    cont_u_wt = u_wts * 2.0 * (u_nodes**2) * np.exp(-w_u)
+
+    def bw_exact_vec(E_v, gam_v, eta_v):
+        z1 = E_v + 1j * eta_v
+        z2 = 1.0 + 1j * gam_v
+        z2b = 1.0 - 1j * gam_v
+        def term(za, zb):
+            d = za - zb
+            out = np.empty_like(d, dtype=np.complex128)
+            far = np.abs(d) > 1e-4
+            if np.any(far):
+                out[far] = ((np.log(3.0 - za[far]) - np.log(3.0 - zb[far]))
+                            - (np.log(0.1 - za[far]) - np.log(0.1 - zb[far]))) / d[far]
+            if np.any(~far):
+                zb_n, d_n = zb[~far], d[~far]
+                acc = np.zeros_like(d_n, dtype=np.complex128)
+                dk = np.ones_like(d_n, dtype=np.complex128)
+                for k in range(1, 20):
+                    acc += dk * ((0.1 - zb_n)**(-k) - (3.0 - zb_n)**(-k)) / k
+                    dk *= d_n
+                out[~far] = acc
+            return out
+        return (term(z1, z2) - term(z1, z2b)) / (2j * np.pi)
+
+    scr_tr_re = (0.0, -1, -1)
+    scr_tr_im = (0.0, -1, -1)
+    scr_fit = (0.0, -1, -1, "")
+    for t in range(4):
+        m = 8 + 4 * t
+        rows = datasets[t]
+        F2 = np.exp(-0.42 * np.outer(np.arange(1, m + 1), w))
+        G2 = h * (F2 @ F2.T)
+        F_all = np.exp(-0.42 * np.outer(np.arange(1, m + 1), w_all))
+        F_u = np.exp(-0.42 * np.outer(np.arange(1, m + 1), w_u))
+        C_cont_ex = F_u @ cont_u_wt
+        c_mat = 0.42 * (np.arange(1, m + 1)[:, None] + np.arange(1, m + 1)[None, :])
+        G_ex = (np.exp(-0.1 * c_mat) - np.exp(-3.0 * c_mat)) / c_mat
+        for s in range(0, len(rows), 256):
+            r = rows[s:s + 256]
+            x, E, eta, lam = r[:, 0], r[:, 1], r[:, 2], r[:, 3]
+            gam = 0.01 + 0.04 * x
+            z1 = E[:, None] + 1j * eta[:, None]
+            tr_ex = (cont_u_wt[None, :] / (w_u[None, :] - z1)).sum(axis=1) + bw_exact_vec(E, gam, eta)
+            rho2 = cont[None, :] + gam[:, None] / np.pi / ((w[None, :] - 1.0)**2 + gam[:, None]**2)
+            dw2 = w[None, :] - E[:, None]
+            d2 = dw2**2 + eta[:, None]**2
+            er = np.abs(h * (rho2 * dw2 / d2).sum(axis=1) - tr_ex.real)
+            ei = np.abs(h * (rho2 * eta[:, None] / d2).sum(axis=1) - tr_ex.imag)
+            if er.max() > scr_tr_re[0]:
+                scr_tr_re = (float(er.max()), t, s + int(er.argmax()))
+            if ei.max() > scr_tr_im[0]:
+                scr_tr_im = (float(ei.max()), t, s + int(ei.argmax()))
+            bw_all = gam[:, None] / np.pi / ((w_all[None, :] - 1.0)**2 + gam[:, None]**2)
+            C_ex = C_cont_ex[None, :] + (bw_all * wt_all[None, :]) @ F_all.T
+            dw_a = w_all[None, :] - E[:, None]
+            d_a = dw_a**2 + eta[:, None]**2
+            Br_ex = ((dw_a / d_a) * wt_all[None, :]) @ F_all.T
+            Bi_ex = ((eta[:, None] / d_a) * wt_all[None, :]) @ F_all.T
+            g_ex = np.linalg.solve(G_ex[None, :, :] + lam[:, None, None] * np.eye(m)[None, :, :], np.stack([Br_ex, Bi_ex], axis=2))
+            rf_ex = (C_ex * g_ex[:, :, 0]).sum(axis=1)
+            if_ex = (C_ex * g_ex[:, :, 1]).sum(axis=1)
+            C2 = h * (rho2 @ F2.T)
+            Br2 = h * ((dw2 / d2) @ F2.T)
+            Bi2 = h * ((eta[:, None] / d2) @ F2.T)
+            g2 = np.linalg.solve(G2[None, :, :] + lam[:, None, None] * np.eye(m)[None, :, :], np.stack([Br2, Bi2], axis=2))
+            drf = np.abs((C2 * g2[:, :, 0]).sum(axis=1) - rf_ex)
+            dif = np.abs((C2 * g2[:, :, 1]).sum(axis=1) - if_ex)
+            dmf = np.maximum(drf, dif)
+            if dmf.max() > scr_fit[0]:
+                j = int(dmf.argmax())
+                scr_fit = (float(dmf[j]), t, s + j, "Re" if drf[j] >= dif[j] else "Im")
+    print(f"THM4_QSCR_32K max_tr_Re={scr_tr_re[0]:.6e}(t={scr_tr_re[1]},i={scr_tr_re[2]}) "
+          f"max_tr_Im={scr_tr_im[0]:.6e}(t={scr_tr_im[1]},i={scr_tr_im[2]}) "
+          f"max_fit={scr_fit[0]:.6e}(t={scr_fit[1]},i={scr_fit[2]},{scr_fit[3]})")
+    # Certify archive quadrature peak rows in 120-digit arb (asserting GL screen agrees tightly)
+    assert (scr_tr_im[1], scr_tr_im[2]) == (2, 5287)
+    for tag, t_p, idx_p in (("qtr_Re_max", scr_tr_re[1], scr_tr_re[2]),
+                            ("qtr_Im_max", scr_tr_im[1], scr_tr_im[2]),
+                            ("qfit_max", scr_fit[1], scr_fit[2])):
+        m_p = 8 + 4 * t_p
+        r_p = datasets[t_p][idx_p]
+        xa, Ea, etaa, lama = [arb(repr(float(r_p[k]))) for k in range(4)]
+        zr_q, zi_q, rf_q, if_q, _, _ = midpoint_arb_solve(m_p, xa, Ea, etaa, lama, N=2048)
+        C_e, zr_e, zi_e = exact_rho_moments_and_truth(m_p, xa, Ea, etaa)
+        G_e = gram_mat_arb(m_p)
+        for i in range(m_p):
+            G_e[i, i] += lama
+        br_e, bi_e = b_vecs_arb(m_p, Ea, etaa)
+        gr_e, gi_e = G_e.solve(br_e), G_e.solve(bi_e)
+        rf_e = sum(C_e[i, 0] * gr_e[i, 0] for i in range(m_p))
+        if_e = sum(C_e[i, 0] * gi_e[i, 0] for i in range(m_p))
+        qtr_r, qtr_i = abs(zr_q - zr_e), abs(zi_q - zi_e)
+        qfit_r, qfit_i = abs(rf_q - rf_e), abs(if_q - if_e)
+        if tag == "qtr_Im_max":
+            assert qtr_i.lower() > arb("2.23e-5") and qtr_i.upper() < arb("2.24e-5")
+        if tag == "qtr_Re_max":
+            assert abs(qtr_r - arb(repr(scr_tr_re[0]))).upper() < arb("1e-10")
+        if tag == "qfit_max":
+            assert max(qfit_r.upper(), qfit_i.upper()) > arb("1.23e-4")
+        print(f"THM4_ARB_QPEAK {tag:10s} t={t_p} i={idx_p:4d} E={r_p[1]:.6f} eta={r_p[2]:.6f} "
+              f"lam={r_p[3]:.3e} q_tr_Re={fmt_sci(qtr_r, 6)} q_tr_Im={fmt_sci(qtr_i, 6)} "
+              f"q_fit_Re={fmt_sci(qfit_r, 6)} q_fit_Im={fmt_sci(qfit_i, 6)} "
+              f"exact_bias_Re={fmt_fix(rf_e - zr_e, 5)} exact_bias_Im={fmt_fix(if_e - zi_e, 5)}")
+
+    # 5. Ridge-tuning counterexample: task 0 row 2261 (archived lam vs lam=1e-8)
+    r2261 = datasets[0][2261]
+    F8 = np.exp(-0.42 * np.outer(np.arange(1, 9), w))
+    G8_q = h * (F8 @ F8.T)
+    x0, E0, eta0, lam0 = float(r2261[0]), float(r2261[1]), float(r2261[2]), float(r2261[3])
+    gam0 = 0.01 + 0.04 * x0
+    rho0 = cont + gam0 / np.pi / ((w - 1.0)**2 + gam0**2)
+    C8_q = h * (rho0 @ F8.T)
+    dw0 = w - E0
+    den0 = dw0**2 + eta0**2
+    Br8_q, Bi8_q = h * ((dw0 / den0) @ F8.T), h * ((eta0 / den0) @ F8.T)
+    zr8_q, zi8_q = float(h * (rho0 * dw0 / den0).sum()), float(h * (rho0 * eta0 / den0).sum())
+    zIm_orig_arch = abs(float(r2261[8]) - float(r2261[7])) / float(r2261[9])
+    xa0, Ea0, etaa0 = arb(repr(x0)), arb(repr(E0)), arb(repr(eta0))
+    C0_e, zr0_e, zi0_e = exact_rho_moments_and_truth(8, xa0, Ea0, etaa0)
+    br0_e, bi0_e = b_vecs_arb(8, Ea0, etaa0)
+    for tag_l, lam_s in (("orig", repr(lam0)), ("1e-7", "1e-7"), ("1e-8", "1e-8"), ("1e-9", "1e-9"), ("1e-11", "1e-11")):
+        lf = float(lam_s)
+        g8 = np.linalg.solve(G8_q + lf * np.eye(8), np.column_stack([Br8_q, Bi8_q]))
+        dIm_f = float(C8_q @ g8[:, 1]) - zi8_q
+        in_f = float(1e-5 * np.linalg.norm(g8[:, 1]))
+        zIm_f = abs(dIm_f) / in_f
+        dRe_f = float(C8_q @ g8[:, 0]) - zr8_q
+        rn_f = float(1e-5 * np.linalg.norm(g8[:, 0]))
+        zRe_f = abs(dRe_f) / rn_f
+        la = arb(lam_s)
+        Ga = gram_mat_arb(8)
+        for i in range(8):
+            Ga[i, i] += la
+        gr_a, gi_a = Ga.solve(br0_e), Ga.solve(bi0_e)
+        dIm_a = sum(C0_e[i, 0] * gi_a[i, 0] for i in range(8)) - zi0_e
+        in_a = SIGMA_BENCH * sum(gi_a[i, 0]**2 for i in range(8)).sqrt()
+        zIm_a = abs(dIm_a) / in_a
+        if tag_l == "orig":
+            assert 632.0 < zIm_orig_arch < 634.0 and arb(632) < zIm_a < arb(634)
+        if tag_l == "1e-8":
+            assert 0.295 < zIm_f < 0.300 and arb("0.295") < zIm_a < arb("0.302")
+        print(f"THM4_TUNE t=0 i=2261 {tag_l:5s} lam={lf:.4e} f64_dIm={dIm_f:+.5e} f64_ImN={in_f:.5e} f64_zIm={zIm_f:.4f} "
+              f"f64_zRe={zRe_f:.4f} arb_zIm={fmt_fix(zIm_a, 4)}")
+    print("CHECK THM4_SOLVER_AND_DATA_AUDIT replay_32768 em_bw_1/1 arb_sel8_8/8 qscr_32768 qpeak_arb_3/3 tune_2261 PASS")
 
 
 def main():
